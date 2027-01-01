@@ -188,13 +188,68 @@ func TestRenderSelfContained(t *testing.T) {
 		}},
 	})
 
-	for _, forbidden := range []string{"<script", "<link", "src=", "javascript:", "@import", "url(", "<iframe", "<img", "<object", "<embed"} {
+	for _, forbidden := range []string{"<link", "src=", "javascript:", "@import", "url(", "<iframe", "<img", "<object", "<embed", "<script src"} {
 		if strings.Contains(strings.ToLower(out), forbidden) {
 			t.Errorf("self-contained output contains forbidden %q", forbidden)
 		}
 	}
+	if got := strings.Count(out, "<script>"); got != 1 {
+		t.Errorf("inline script count = %d, want 1", got)
+	}
+	if !strings.Contains(out, "navigator.clipboard") || !strings.Contains(out, `execCommand("copy")`) {
+		t.Errorf("clipboard script missing browser APIs")
+	}
 	if !strings.HasPrefix(out, "<!DOCTYPE html>") {
 		t.Errorf("output is not an HTML document")
+	}
+}
+
+func TestRenderCopyButtons(t *testing.T) {
+	out := renderForTest(t, Page{
+		Domain: "example.com",
+		Subdomains: []Subdomain{
+			{
+				Name:    "sub.example.com",
+				IPs:     []string{"192.0.2.10", "2001:db8::1"},
+				Sources: []string{"crt.sh"},
+			},
+			{
+				Name:    "no-ip.example.com",
+				Sources: []string{"wordlist"},
+			},
+		},
+	})
+
+	if got := strings.Count(out, `class="copy-button"`); got != 4 {
+		t.Fatalf("copy button count = %d, want 4", got)
+	}
+	if got := strings.Count(out, `class="copy-actions"`); got != 2 {
+		t.Fatalf("copy action group count = %d, want 2", got)
+	}
+	for _, want := range []string{
+		`<button type="button" class="copy-button" data-copy="sub.example.com" aria-label="Copy subdomain sub.example.com">Copy subdomain</button>`,
+		`<button type="button" class="copy-button" data-copy="192.0.2.10" aria-label="Copy IP 192.0.2.10">Copy 192.0.2.10</button>`,
+		`<button type="button" class="copy-button" data-copy="2001:db8::1" aria-label="Copy IP 2001:db8::1">Copy 2001:db8::1</button>`,
+		`<button type="button" class="copy-button" data-copy="no-ip.example.com" aria-label="Copy subdomain no-ip.example.com">Copy subdomain</button>`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output missing copy button %q", want)
+		}
+	}
+	if got := strings.Count(out, `aria-label="Copy subdomain `); got != 2 {
+		t.Errorf("subdomain copy buttons = %d, want 2", got)
+	}
+	if got := strings.Count(out, `aria-label="Copy IP `); got != 2 {
+		t.Errorf("IP copy buttons = %d, want 2", got)
+	}
+	for _, forbidden := range []string{
+		"Sin resolución DNS",
+		"Fuentes",
+		"subdominios",
+	} {
+		if strings.Contains(out, forbidden) {
+			t.Errorf("output contains Spanish text %q", forbidden)
+		}
 	}
 }
 
@@ -216,10 +271,16 @@ func TestRenderEscapesMaliciousFields(t *testing.T) {
 
 	out := renderForTest(t, page)
 
-	for _, raw := range []string{"<script", "<img", "<link", "<svg", `href="https://evil.example`, "<b>"} {
+	for _, raw := range []string{"<img", "<link", "<svg", `href="https://evil.example`, "<b>"} {
 		if strings.Contains(strings.ToLower(out), strings.ToLower(raw)) {
 			t.Errorf("output contains raw injected markup %q", raw)
 		}
+	}
+	if got := strings.Count(strings.ToLower(out), "<script"); got != 1 {
+		t.Errorf("script tag count = %d, want only the embedded clipboard script", got)
+	}
+	if strings.Contains(out, `<script>alert`) {
+		t.Errorf("output contains raw injected script")
 	}
 	// The malicious name must not create an injected attribute or extra anchor.
 	if got := strings.Count(out, "<a "); got != 3 {

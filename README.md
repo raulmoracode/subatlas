@@ -131,10 +131,11 @@ If crt.sh fails or times out, the warning is reported and active discovery conti
 
 ## HTML report
 
-Each `<base>/<domain>/subatlas.html` is fully self-contained: embedded CSS, no external assets, no JavaScript, and it works offline. It renders a responsive grid of cards. Each card:
+Each `<base>/<domain>/subatlas.html` is fully self-contained: embedded CSS, inline JavaScript for clipboard copy, no external assets, and it works offline. It renders a responsive grid of cards. Each card:
 
 - is a single link to `https://<subdomain>` with `target="_blank"` and `rel="noopener noreferrer"`,
 - shows the subdomain name, resolved IP(s), and source(s),
+- has copy buttons for the subdomain name and each resolved IP,
 - escapes all inserted text with contextual HTML escaping.
 
 The report includes a `subatlas by raulmoracode` button linking to the repository, with embedded CSS and no JavaScript or external assets.
