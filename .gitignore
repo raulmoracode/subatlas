@@ -1,0 +1,6 @@
+/subatlas
+/subatlas.exe
+/dist/
+*.test
+*.out
+coverage.txt
