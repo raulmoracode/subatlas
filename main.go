@@ -22,7 +22,7 @@ import (
 	"github.com/raulmoracode/subatlas/internal/wordlist"
 )
 
-const authorizationNotice = "Aviso: escanea únicamente dominios propios o para los que tengas autorización."
+const authorizationNotice = "Notice: only scan domains you own or have explicit permission to scan."
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -56,7 +56,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdinIsTerminal bo
 	for _, d := range domains {
 		folder, err := domain.FolderName(d)
 		if err != nil {
-			fmt.Fprintf(stderr, "error: dominio inválido %q: %v\n", d, err)
+			fmt.Fprintf(stderr, "error: invalid domain %q: %v\n", d, err)
 			return 2
 		}
 		folderNames[d] = folder
@@ -66,7 +66,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdinIsTerminal bo
 	if opts.wordlist != "" {
 		loaded, err := wordlist.LoadFile(opts.wordlist)
 		if err != nil {
-			fmt.Fprintf(stderr, "error: no se pudo leer la wordlist: %v\n", err)
+			fmt.Fprintf(stderr, "error: could not read wordlist: %v\n", err)
 			return 2
 		}
 		labels = loaded
@@ -77,16 +77,16 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdinIsTerminal bo
 	env := storage.SystemEnvironment()
 	baseDir, err := env.ResolveBaseDir(opts.outDir)
 	if err != nil {
-		fmt.Fprintf(stderr, "error: no se pudo resolver la carpeta de salida: %v\n", err)
+		fmt.Fprintf(stderr, "error: could not resolve output folder: %v\n", err)
 		return 2
 	}
 	desktopDir, err := env.ResolveDesktopDir()
 	if err != nil {
-		fmt.Fprintf(stderr, "error: no se pudo resolver el Escritorio: %v\n", err)
+		fmt.Fprintf(stderr, "error: could not resolve Desktop folder: %v\n", err)
 		return 2
 	}
 	if err := storage.EnsureBaseDir(baseDir); err != nil {
-		fmt.Fprintf(stderr, "error: no se pudo crear la carpeta base: %v\n", err)
+		fmt.Fprintf(stderr, "error: could not create base folder: %v\n", err)
 		return 1
 	}
 
@@ -101,35 +101,22 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdinIsTerminal bo
 		Concurrency:   opts.concurrency,
 		RatePerSecond: opts.rate,
 		QueryTimeout:  opts.timeout,
-		Logf: func(format string, args ...any) {
-			fmt.Fprintf(stdout, format+"\n", args...)
-		},
 	})
 	if err != nil {
-		fmt.Fprintf(stderr, "error: configuración inválida: %v\n", err)
+		fmt.Fprintf(stderr, "error: invalid configuration: %v\n", err)
 		return 2
 	}
 
-	fmt.Fprintln(stderr, authorizationNotice)
-	fmt.Fprintf(stdout, "Carpeta base: %s\n", baseDir)
-
-	type generatedFile struct {
-		domain string
-		path   string
-		count  int
-	}
 	var generated []generatedFile
-	totalSubdomains := 0
-
 	for _, d := range domains {
-		fmt.Fprintf(stdout, "\n== %s ==\n", d)
+		fmt.Fprintf(stdout, "domain introduced: %s\n", d)
 		result, scanErr := scanner.ScanDomain(ctx, d)
 		for _, warning := range result.Warnings {
-			fmt.Fprintf(stderr, "aviso [%s]: %s\n", d, warning)
+			fmt.Fprintf(stderr, "warning [%s]: %s\n", d, warning)
 		}
 		if scanErr != nil {
 			if ctx.Err() != nil || errors.Is(scanErr, context.Canceled) {
-				fmt.Fprintln(stderr, "\nEscaneo cancelado por el usuario.")
+				fmt.Fprintln(stderr, "\nScan canceled by user.")
 				return 130
 			}
 			fmt.Fprintf(stderr, "error [%s]: %v\n", d, scanErr)
@@ -138,19 +125,19 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdinIsTerminal bo
 
 		domainDir, resetErr := storage.ResetDomainDir(baseDir, folderNames[d])
 		if resetErr != nil {
-			fmt.Fprintf(stderr, "error: no se pudo preparar la carpeta de %s: %v\n", d, resetErr)
+			fmt.Fprintf(stderr, "error: could not prepare folder for %s: %v\n", d, resetErr)
 			return 1
 		}
 		htmlPath := filepath.Join(domainDir, "subatlas.html")
 		page := report.Page{Domain: d, Subdomains: toReportSubdomains(result.Subdomains)}
 		if err := report.WriteFile(htmlPath, page); err != nil {
-			fmt.Fprintf(stderr, "error: no se pudo escribir %s: %v\n", htmlPath, err)
+			fmt.Fprintf(stderr, "error: could not write %s: %v\n", htmlPath, err)
 			return 1
 		}
 
-		generated = append(generated, generatedFile{domain: d, path: htmlPath, count: len(result.Subdomains)})
-		totalSubdomains += len(result.Subdomains)
-		fmt.Fprintf(stdout, "HTML: %s\n", htmlPath)
+		count := len(result.Subdomains)
+		generated = append(generated, generatedFile{domain: d, path: htmlPath, count: count})
+		fmt.Fprintln(stdout, foundMessage(count))
 	}
 
 	shortcutPath, err := storage.EnsureShortcut(storage.ShortcutOptions{
@@ -159,34 +146,55 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdinIsTerminal bo
 		BaseDir:    baseDir,
 	})
 	if err != nil {
-		fmt.Fprintf(stderr, "error: no se pudo crear o actualizar el acceso directo: %v\n", err)
+		fmt.Fprintf(stderr, "error: could not create or update desktop shortcut: %v\n", err)
 		return 1
 	}
 
-	fmt.Fprintln(stdout, "\nResumen:")
-	for _, item := range generated {
-		fmt.Fprintf(stdout, "  %s: %d subdominio(s) -> %s\n", item.domain, item.count, item.path)
-	}
-	fmt.Fprintf(stdout, "  Total: %d dominio(s), %d subdominio(s)\n", len(generated), totalSubdomains)
-	fmt.Fprintf(stdout, "  Acceso directo: %s -> %s\n", shortcutPath, baseDir)
+	writeSummary(stdout, generated, baseDir, shortcutPath)
 	return 0
+}
+
+type generatedFile struct {
+	domain string
+	path   string
+	count  int
+}
+
+func foundMessage(count int) string {
+	if count == 1 {
+		return "found 1 subdomain"
+	}
+	return fmt.Sprintf("found %d subdomains", count)
+}
+
+func writeSummary(w io.Writer, generated []generatedFile, baseDir, shortcutPath string) {
+	total := 0
+	for _, item := range generated {
+		total += item.count
+	}
+	fmt.Fprintln(w, "Summary:")
+	for _, item := range generated {
+		fmt.Fprintf(w, "  %s: %d subdomain(s) -> %s\n", item.domain, item.count, item.path)
+	}
+	fmt.Fprintf(w, "  Total: %d domain(s), %d subdomain(s)\n", len(generated), total)
+	fmt.Fprintf(w, "  Shortcut: %s -> %s\n", shortcutPath, baseDir)
 }
 
 func parseAndValidate(args []string, stdin io.Reader, stdinIsTerminal bool, stderr io.Writer) (options, []string, int, bool) {
 	var opts options
 	fs := flag.NewFlagSet("subatlas", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	fs.StringVar(&opts.listFile, "l", "", "leer dominios desde un archivo (uno o varios por línea)")
-	fs.StringVar(&opts.wordlist, "w", "", "ruta a una wordlist personalizada (sustituye la embebida)")
-	fs.StringVar(&opts.outDir, "out", "", "carpeta base de salida (por defecto <home>/subatlas)")
-	fs.BoolVar(&opts.passive, "passive", true, "consultar Certificate Transparency en crt.sh")
-	fs.IntVar(&opts.concurrency, "concurrency", 5, "número de workers DNS concurrentes")
-	fs.Float64Var(&opts.rate, "rate", 5, "límite global de consultas DNS por segundo")
-	fs.DurationVar(&opts.timeout, "timeout", 4*time.Second, "timeout por consulta DNS")
+	fs.StringVar(&opts.listFile, "l", "", "read domains from a file (one or more per line)")
+	fs.StringVar(&opts.wordlist, "w", "", "path to a custom wordlist (replaces the embedded wordlist)")
+	fs.StringVar(&opts.outDir, "out", "", "base output folder (default <home>/subatlas)")
+	fs.BoolVar(&opts.passive, "passive", true, "query Certificate Transparency via crt.sh")
+	fs.IntVar(&opts.concurrency, "concurrency", 5, "number of concurrent DNS workers")
+	fs.Float64Var(&opts.rate, "rate", 5, "global DNS queries per second limit")
+	fs.DurationVar(&opts.timeout, "timeout", 4*time.Second, "timeout per DNS query")
 	fs.Usage = func() {
-		fmt.Fprintf(stderr, "Subatlas descubre subdominios y genera un informe HTML por dominio.\n\n")
-		fmt.Fprintf(stderr, "Uso:\n  subatlas [flags] dominio [dominio...]\n  subatlas [flags] -l dominios.txt\n  cat dominios.txt | subatlas [flags]\n\n")
-		fmt.Fprintf(stderr, "Ejemplo:\n  subatlas example.com example.org\n\n")
+		fmt.Fprintf(stderr, "Subatlas discovers subdomains and generates an HTML report per domain.\n\n")
+		fmt.Fprintf(stderr, "Usage:\n  subatlas [flags] domain [domain...]\n  subatlas [flags] -l domains.txt\n  cat domains.txt | subatlas [flags]\n\n")
+		fmt.Fprintf(stderr, "Example:\n  subatlas example.com example.org\n\n")
 		fmt.Fprintf(stderr, "Flags:\n")
 		fs.PrintDefaults()
 		fmt.Fprintf(stderr, "\n%s\n", authorizationNotice)
@@ -199,15 +207,15 @@ func parseAndValidate(args []string, stdin io.Reader, stdinIsTerminal bool, stde
 		return opts, nil, 2, true
 	}
 	if opts.concurrency <= 0 {
-		fmt.Fprintln(stderr, "error: -concurrency debe ser mayor que 0")
+		fmt.Fprintln(stderr, "error: -concurrency must be greater than 0")
 		return opts, nil, 2, true
 	}
 	if opts.rate <= 0 {
-		fmt.Fprintln(stderr, "error: -rate debe ser mayor que 0")
+		fmt.Fprintln(stderr, "error: -rate must be greater than 0")
 		return opts, nil, 2, true
 	}
 	if opts.timeout <= 0 {
-		fmt.Fprintln(stderr, "error: -timeout debe ser mayor que 0")
+		fmt.Fprintln(stderr, "error: -timeout must be greater than 0")
 		return opts, nil, 2, true
 	}
 
@@ -218,12 +226,12 @@ func parseAndValidate(args []string, stdin io.Reader, stdinIsTerminal bool, stde
 	if opts.listFile != "" {
 		if opts.listFile == "-" {
 			if stdin == nil {
-				fmt.Fprintln(stderr, "error: no hay entrada estándar disponible para -l -")
+				fmt.Fprintln(stderr, "error: standard input is not available for -l -")
 				return opts, nil, 2, true
 			}
 			found, err := parseDomainStream(stdin)
 			if err != nil {
-				fmt.Fprintf(stderr, "error: no se pudo leer stdin: %v\n", err)
+				fmt.Fprintf(stderr, "error: could not read stdin: %v\n", err)
 				return opts, nil, 2, true
 			}
 			rawDomains = append(rawDomains, found...)
@@ -231,7 +239,7 @@ func parseAndValidate(args []string, stdin io.Reader, stdinIsTerminal bool, stde
 		} else {
 			found, err := parseDomainFile(opts.listFile)
 			if err != nil {
-				fmt.Fprintf(stderr, "error: no se pudo leer -l %q: %v\n", opts.listFile, err)
+				fmt.Fprintf(stderr, "error: could not read -l %q: %v\n", opts.listFile, err)
 				return opts, nil, 2, true
 			}
 			rawDomains = append(rawDomains, found...)
@@ -240,14 +248,14 @@ func parseAndValidate(args []string, stdin io.Reader, stdinIsTerminal bool, stde
 	if !stdinIsTerminal && stdin != nil && !stdinConsumed {
 		found, err := parseDomainStream(stdin)
 		if err != nil {
-			fmt.Fprintf(stderr, "error: no se pudo leer stdin: %v\n", err)
+			fmt.Fprintf(stderr, "error: could not read stdin: %v\n", err)
 			return opts, nil, 2, true
 		}
 		rawDomains = append(rawDomains, found...)
 	}
 
 	if len(rawDomains) == 0 {
-		fmt.Fprintln(stderr, "error: indica al menos un dominio como argumento, con -l <archivo> o por stdin")
+		fmt.Fprintln(stderr, "error: provide at least one domain as an argument, with -l <file>, or via stdin")
 		return opts, nil, 2, true
 	}
 
@@ -257,7 +265,7 @@ func parseAndValidate(args []string, stdin io.Reader, stdinIsTerminal bool, stde
 	for _, raw := range rawDomains {
 		normalized, err := domain.Normalize(raw)
 		if err != nil {
-			fmt.Fprintf(stderr, "error: dominio inválido %q: %v\n", raw, err)
+			fmt.Fprintf(stderr, "error: invalid domain %q: %v\n", raw, err)
 			invalid = true
 			continue
 		}

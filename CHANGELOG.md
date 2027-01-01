@@ -15,3 +15,7 @@ All notable changes to this project are documented in this file.
 - Self-contained HTML card report at `<base>/<domain>/subatlas.html` with full domain-folder overwrite.
 - Desktop shortcut creation/update for Windows, macOS, and Linux.
 - Offline unit tests using fake resolvers, crt.sh fixtures, and simulated filesystem environments.
+
+### Changed
+
+- Make CLI output silent by default and English-only, keeping actionable warnings/errors and a concise summary.
