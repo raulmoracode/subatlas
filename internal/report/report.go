@@ -76,22 +76,49 @@ h1 {
   grid-template-columns: repeat(auto-fill,minmax(17rem, 1fr));
 }
 .grid > li { display: flex; }
+.card-surface {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--card);
+}
+.card-surface:hover { border-color: var(--accent); }
 .card {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  width: 100%;
-  padding: 1rem;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  background: var(--card);
+  flex: 1;
+  padding: 1rem 1rem 0.75rem;
   color: inherit;
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-.card:hover { border-color: var(--accent); }
 .card:hover .name { text-decoration: underline; }
 .card:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.copy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  padding: 0 1rem 1rem;
+}
+.copy-button {
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  background: var(--bg);
+  color: var(--fg);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.copy-button:hover { border-color: var(--accent); }
+.copy-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.copy-button.copied { border-color: var(--accent); color: var(--accent); }
 .name { font-weight: 700; font-size: 1.05rem; }
 .label {
   font-size: 0.75rem;
@@ -146,6 +173,7 @@ h1 {
 <ul class="grid">
 {{range .Subdomains}}
 <li>
+<div class="card-surface">
 <a class="card" href="https://{{.Name}}" target="_blank" rel="noopener noreferrer">
 <span class="name">{{.Name}}</span>
 <span class="label">IPs</span>
@@ -163,6 +191,11 @@ h1 {
 <span class="empty">—</span>
 {{end}}
 </a>
+<div class="copy-actions">
+<button type="button" class="copy-button" data-copy="{{.Name}}" aria-label="Copy subdomain {{.Name}}">Copy subdomain</button>
+{{range .IPs}}<button type="button" class="copy-button" data-copy="{{.}}" aria-label="Copy IP {{.}}">Copy {{.}}</button>{{end}}
+</div>
+</div>
 </li>
 {{end}}
 </ul>
@@ -170,14 +203,75 @@ h1 {
 <footer class="credit">
 <a class="credit-button" href="https://github.com/raulmoracode/subatlas" target="_blank" rel="noopener noreferrer">subatlas by raulmoracode</a>
 </footer>
+<script>
+(function () {
+  function fallbackCopy(text) {
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.top = "-1000px";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    var ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (err) {
+      ok = false;
+    }
+    document.body.removeChild(area);
+    return ok;
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(function () {
+        return true;
+      }, function () {
+        return fallbackCopy(text);
+      });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  document.addEventListener("click", function (event) {
+    var target = event.target;
+    if (!target || typeof target.closest !== "function") {
+      return;
+    }
+    var button = target.closest("[data-copy]");
+    if (!button) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    var text = button.getAttribute("data-copy") || "";
+    if (!button.getAttribute("data-label")) {
+      button.setAttribute("data-label", button.textContent);
+    }
+    var original = button.getAttribute("data-label");
+    copyText(text).then(function (ok) {
+      button.textContent = ok ? "Copied" : "Copy failed";
+      button.classList.toggle("copied", ok);
+      clearTimeout(button._copyTimer);
+      button._copyTimer = setTimeout(function () {
+        button.textContent = original;
+        button.classList.remove("copied");
+      }, 1200);
+    });
+  });
+})();
+</script>
 </body>
 </html>
 `
 
 var pageTemplate = template.Must(template.New("report").Parse(pageHTML))
 
-// Render writes a self-contained HTML document with embedded CSS, no external
-// resources and no JavaScript. Every field is escaped by html/template.
+// Render writes a self-contained HTML document with embedded CSS and inline
+// JavaScript for clipboard actions, no external resources. Every field is
+// escaped by html/template.
 func Render(w io.Writer, page Page) error {
 	var buf bytes.Buffer
 	if err := pageTemplate.Execute(&buf, page); err != nil {
