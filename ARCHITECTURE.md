@@ -29,7 +29,7 @@ main_test.go             offline CLI input/validation tests
    - resolves candidates through a bounded worker pool with a global token-bucket rate limiter and per-query timeout;
    - drops wildcard-matching answers and unresolved active candidates, then sorts names/IPs/sources.
 6. For each result, `storage.ResetDomainDir` validates the domain folder as a single safe path component, removes and recreates that child directory under the base folder, and `report.WriteFile` renders and truncates/overwrites `subatlas.html` inside it.
-7. After all domains, `storage.EnsureShortcut` creates or updates the Desktop shortcut. The final summary prints each generated HTML path and the shortcut target.
+7. After all domains, `storage.EnsureShortcut` creates or updates the Desktop shortcut. The final summary prints each generated HTML path and the shortcut target. Routine scan progress is suppressed in the CLI; only the introduced domain, found count, actionable stderr warnings, and summary are printed.
 
 ## Testability and isolation
 

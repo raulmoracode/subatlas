@@ -67,7 +67,18 @@ Every domain is trimmed, lowercased, stripped of a trailing dot, converted from 
 | `-timeout <duration>` | `4s` | Timeout per DNS query, for example `2s` or `500ms`. |
 | `-h`, `--help` | — | Show usage and exit. |
 
-Progress, generated paths, and a final summary are printed to the terminal. Errors and warnings go to stderr. Pressing Ctrl+C cancels pending DNS work cleanly.
+By default the CLI is quiet and prints only the introduced domain, the number of subdomains found, and the final summary:
+
+```text
+domain introduced: example.com
+found 149 subdomains
+Summary:
+  example.com: 149 subdomain(s) -> /home/user/subatlas/example.com/subatlas.html
+  Total: 1 domain(s), 149 subdomain(s)
+  Shortcut: /home/user/Desktop/subatlas -> /home/user/subatlas
+```
+
+Routine scan phases and per-candidate progress are not printed. Actionable warnings and errors go to stderr. The authorization notice is shown by `--help` and in this README. Pressing Ctrl+C cancels pending DNS work cleanly.
 
 ## Output
 
