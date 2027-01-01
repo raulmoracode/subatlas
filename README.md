@@ -27,6 +27,63 @@ On Windows the binary is `subatlas.exe` in the `bin` directory under `go env GOP
 
 Prebuilt release binaries are not published yet; use `go install` or build from source below.
 
+## Updating
+
+Re-run the install command to replace the binary with the latest version:
+
+```sh
+go install github.com/raulmoracode/subatlas@latest
+```
+
+If you built from source, update the checkout and rebuild:
+
+```sh
+git pull --ff-only
+CGO_ENABLED=0 go build -o subatlas .
+```
+
+Existing generated reports are not modified by an update; re-run `subatlas` for a domain to regenerate its report.
+
+## Uninstalling
+
+Remove the installed binary:
+
+```sh
+# macOS / Linux (use $GOBIN/subatlas if GOBIN is set)
+rm "$(go env GOPATH)/bin/subatlas"
+```
+
+```powershell
+# Windows PowerShell (use $env:GOBIN\subatlas.exe if GOBIN is set)
+Remove-Item "$(go env GOPATH)\bin\subatlas.exe"
+```
+
+Remove a source build in the repository checkout:
+
+```sh
+rm -f ./subatlas
+```
+
+```powershell
+Remove-Item .\subatlas.exe
+```
+
+Generated data is kept until you remove it. If you used the default output folder:
+
+```sh
+# macOS / Linux
+rm -rf "$HOME/subatlas"
+rm -f "$HOME/Desktop/subatlas"
+```
+
+```powershell
+# Windows PowerShell
+Remove-Item -Recurse -Force "$HOME\subatlas"
+Remove-Item "$HOME\Desktop\subatlas.lnk"
+```
+
+If `-out` was used, remove that custom base folder instead of `~/subatlas`. On Windows the Desktop shortcut may live under a OneDrive Desktop folder.
+
 ## Build
 
 ```sh
