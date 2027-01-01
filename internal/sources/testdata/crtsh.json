@@ -1,0 +1,27 @@
+[
+  {
+    "issuer_name": "C=US, O=Let's Encrypt, CN=R3",
+    "common_name": "*.api.example.com",
+    "name_value": "*.api.example.com\napi.example.com\nexample.com\nWWW.Example.COM.\n*.example.com\nother.example.net\nbad_name.example.com\nbad..example.com\n*.other.example.org"
+  },
+  {
+    "common_name": "Example.com",
+    "name_value": "example.com\nmail.example.com\n*.mail.example.com\nmail.example.com"
+  },
+  {
+    "common_name": "admin.example.com.",
+    "name_value": ""
+  },
+  {
+    "common_name": "",
+    "name_value": "status.example.com\nstatus.example.com\n*.status.example.com\nnot example.com\nbadexample.com"
+  },
+  {
+    "common_name": "*.example.com",
+    "name_value": "*.example.com"
+  },
+  {
+    "common_name": "api.example.com",
+    "name_value": "*.API.EXAMPLE.COM."
+  }
+]
