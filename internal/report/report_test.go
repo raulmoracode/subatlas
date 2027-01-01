@@ -139,6 +139,19 @@ func TestRenderCreditButtonAndEnglishLabels(t *testing.T) {
 	if got := strings.Count(out, "subatlas by raulmoracode"); got != 1 {
 		t.Errorf("credit text count = %d, want 1", got)
 	}
+	creditIdx := strings.Index(out, wantButton)
+	h1Idx := strings.Index(out, "<h1>example.com</h1>")
+	if creditIdx < 0 || h1Idx < 0 || creditIdx > h1Idx {
+		t.Errorf("credit link must appear before the domain heading: credit=%d h1=%d", creditIdx, h1Idx)
+	}
+	headerStart := strings.Index(out, "<header>")
+	headerEnd := strings.Index(out, "</header>")
+	if headerStart < 0 || headerEnd < 0 || creditIdx < headerStart || creditIdx > headerEnd {
+		t.Errorf("credit link must be inside the header")
+	}
+	if strings.Contains(out, "<footer") {
+		t.Errorf("report should not have a footer")
+	}
 	if !strings.Contains(out, `<html lang="en">`) {
 		t.Errorf("report lang is not en")
 	}
