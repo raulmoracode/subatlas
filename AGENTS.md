@@ -37,7 +37,7 @@ Run `go test ./...` and `go vet ./...` before claiming a change is finished. Tes
 - Validate and normalize every domain before creating, removing, or overwriting files.
 - `ResetDomainDir` may only touch `<base>/<single safe component>`; never follow a symlink out of the base folder.
 - Never open a browser or viewer. Windows shortcut creation is the only helper process allowed.
-- Keep HTML self-contained (embedded CSS, no JavaScript, no external assets) and escape all inserted values with `html/template`.
+- Keep HTML self-contained (embedded CSS, inline JavaScript for clipboard copy only, no external assets) and escape all inserted values with `html/template`.
 - Keep DNS discovery offline-testable through injectable resolvers/sources and keep OS behavior injectable in storage.
 - Do not add dependencies without justification; the intended set is the standard library plus `golang.org/x/net` and `golang.org/x/time/rate`.
 - Do not invent a license, release version, owner handle, or security contact. See [SECURITY.md](SECURITY.md) and [CONTRIBUTING.md](CONTRIBUTING.md).

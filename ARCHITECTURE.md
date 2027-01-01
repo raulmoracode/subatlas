@@ -46,4 +46,4 @@ main_test.go             offline CLI input/validation tests
 - Folder reset only touches `<base>/<single safe component>`; traversal, separators, empty names, and paths escaping the base are rejected.
 - A symlink at the domain folder path is removed as a link rather than followed; existing non-symlink user data at the shortcut path is never deleted.
 - No browser or viewer is launched by the application. On Windows only PowerShell is invoked to write the shortcut `.lnk`.
-- The HTML report contains no JavaScript and no external resources.
+- The HTML report contains only inline JavaScript for clipboard copy and no external resources.

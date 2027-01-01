@@ -6,7 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
-- Credit button (`subatlas by raulmoracode`) and English labels in the HTML report.
+- Credit link (`subatlas by raulmoracode`) above the domain and English labels in the HTML report.
 - Copy-to-clipboard buttons for the subdomain name and each resolved IP in HTML report cards.
 - Cross-platform `subatlas` CLI for active and passive subdomain discovery.
 - Input from arguments, `-l` file, and piped stdin with IDN normalization, validation, and deduplication.
