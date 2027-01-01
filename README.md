@@ -195,7 +195,7 @@ Each `<base>/<domain>/subatlas.html` is fully self-contained: embedded CSS, inli
 - has copy buttons for the subdomain name and each resolved IP,
 - escapes all inserted text with contextual HTML escaping.
 
-The report includes a `subatlas by raulmoracode` button linking to the repository, with embedded CSS and no JavaScript or external assets.
+At the top of the report, above the domain, a simple `subatlas by raulmoracode` link points to the repository.
 
 ## Development
 
