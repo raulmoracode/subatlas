@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- Credit button (`subatlas by raulmoracode`) and English labels in the HTML report.
 - Cross-platform `subatlas` CLI for active and passive subdomain discovery.
 - Input from arguments, `-l` file, and piped stdin with IDN normalization, validation, and deduplication.
 - Embedded wordlist plus `-w` custom wordlist support.

@@ -115,7 +115,7 @@ An existing symlink is reused or updated if it points elsewhere. A non-symlink f
 For each domain, two sources are combined:
 
 1. **Active discovery (`wordlist`):** the embedded wordlist (or the `-w` file) supplies relative labels such as `www` or `api`. Each candidate is queried for A/AAAA records. Active candidates without a DNS answer are discarded.
-2. **Passive discovery (`crt.sh`):** Certificate Transparency entries are fetched from `https://crt.sh/?q=%25.<domain>&output=json`. Names are normalized, filtered to the target domain, deduplicated, and resolved for A/AAAA records. A passive name that does not resolve is still kept and shown as "Sin resolución DNS".
+2. **Passive discovery (`crt.sh`):** Certificate Transparency entries are fetched from `https://crt.sh/?q=%25.<domain>&output=json`. Names are normalized, filtered to the target domain, deduplicated, and resolved for A/AAAA records. A passive name that does not resolve is still kept and shown as "No DNS resolution".
 
 Wildcard DNS is detected first by probing random labels under the base domain. Resolved candidate IPs that match the wildcard response are filtered out to avoid false positives; if a candidate has both wildcard and non-wildcard IPs, only the non-wildcard IPs are kept.
 
@@ -136,6 +136,8 @@ Each `<base>/<domain>/subatlas.html` is fully self-contained: embedded CSS, no e
 - is a single link to `https://<subdomain>` with `target="_blank"` and `rel="noopener noreferrer"`,
 - shows the subdomain name, resolved IP(s), and source(s),
 - escapes all inserted text with contextual HTML escaping.
+
+The report includes a `subatlas by raulmoracode` button linking to the repository, with embedded CSS and no JavaScript or external assets.
 
 ## Development
 

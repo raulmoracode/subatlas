@@ -43,11 +43,11 @@ func TestRenderCardsContentAndOrder(t *testing.T) {
 	if got := strings.Count(out, `class="card"`); got != len(page.Subdomains) {
 		t.Fatalf("card count = %d, want %d", got, len(page.Subdomains))
 	}
-	if got := strings.Count(out, "<a "); got != len(page.Subdomains) {
-		t.Fatalf("anchor count = %d, want %d", got, len(page.Subdomains))
+	if got := strings.Count(out, "<a "); got != len(page.Subdomains)+1 {
+		t.Fatalf("anchor count = %d, want %d", got, len(page.Subdomains)+1)
 	}
-	if got := strings.Count(out, "</a>"); got != len(page.Subdomains) {
-		t.Fatalf("closing anchor count = %d, want %d", got, len(page.Subdomains))
+	if got := strings.Count(out, "</a>"); got != len(page.Subdomains)+1 {
+		t.Fatalf("closing anchor count = %d, want %d", got, len(page.Subdomains)+1)
 	}
 
 	wantAnchor := `<a class="card" href="https://a.example.com" target="_blank" rel="noopener noreferrer">`
@@ -56,14 +56,16 @@ func TestRenderCardsContentAndOrder(t *testing.T) {
 	}
 
 	for _, want := range []string{
+		`<html lang="en">`,
 		"<h1>example.com</h1>",
-		"3 subdominios",
+		"3 subdomains",
 		"192.0.2.10",
 		"2001:db8::1",
 		"198.51.100.7",
 		"crt.sh",
 		"wordlist",
-		"Sin resolución DNS",
+		"No DNS resolution",
+		"Sources",
 		"—",
 		"repeat(auto-fill",
 		"minmax(",
@@ -76,7 +78,7 @@ func TestRenderCardsContentAndOrder(t *testing.T) {
 		}
 	}
 
-	if got := strings.Count(out, "Sin resolución DNS"); got != 1 {
+	if got := strings.Count(out, "No DNS resolution"); got != 1 {
 		t.Errorf("empty-IP fallback count = %d, want 1", got)
 	}
 	if got := strings.Count(out, "—"); got != 1 {
@@ -119,6 +121,60 @@ func TestRenderExactNormalHref(t *testing.T) {
 	})
 	if !strings.Contains(out, `href="https://sub.example.com" target="_blank" rel="noopener noreferrer"`) {
 		t.Fatalf("normal card href/target/rel not exact:\n%s", out)
+	}
+}
+
+func TestRenderCreditButtonAndEnglishLabels(t *testing.T) {
+	out := renderForTest(t, Page{
+		Domain: "example.com",
+		Subdomains: []Subdomain{{
+			Name: "sub.example.com",
+		}},
+	})
+
+	wantButton := `<a class="credit-button" href="https://github.com/raulmoracode/subatlas" target="_blank" rel="noopener noreferrer">subatlas by raulmoracode</a>`
+	if !strings.Contains(out, wantButton) {
+		t.Fatalf("credit button not exact:\n%s", out)
+	}
+	if got := strings.Count(out, "subatlas by raulmoracode"); got != 1 {
+		t.Errorf("credit text count = %d, want 1", got)
+	}
+	if !strings.Contains(out, `<html lang="en">`) {
+		t.Errorf("report lang is not en")
+	}
+	if !strings.Contains(out, `<p class="count">1 subdomain</p>`) {
+		t.Errorf("singular subdomain count missing")
+	}
+	for _, want := range []string{"Sources", "No DNS resolution"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output missing %q", want)
+		}
+	}
+	for _, forbidden := range []string{"Sin resolución DNS", "Fuentes", "subdominios", `lang="es"`} {
+		if strings.Contains(out, forbidden) {
+			t.Errorf("output still contains Spanish text %q", forbidden)
+		}
+	}
+}
+
+func TestRenderSubdomainCountPluralization(t *testing.T) {
+	tests := []struct {
+		count int
+		want  string
+	}{
+		{count: 0, want: `<p class="count">0 subdomains</p>`},
+		{count: 1, want: `<p class="count">1 subdomain</p>`},
+		{count: 2, want: `<p class="count">2 subdomains</p>`},
+	}
+	for _, tt := range tests {
+		subs := make([]Subdomain, tt.count)
+		for i := range subs {
+			subs[i] = Subdomain{Name: "s.example.com"}
+		}
+		out := renderForTest(t, Page{Domain: "example.com", Subdomains: subs})
+		if !strings.Contains(out, tt.want) {
+			t.Errorf("count %d: output missing %q", tt.count, tt.want)
+		}
 	}
 }
 
@@ -166,8 +222,8 @@ func TestRenderEscapesMaliciousFields(t *testing.T) {
 		}
 	}
 	// The malicious name must not create an injected attribute or extra anchor.
-	if got := strings.Count(out, "<a "); got != 2 {
-		t.Errorf("anchor count = %d, want 2", got)
+	if got := strings.Count(out, "<a "); got != 3 {
+		t.Errorf("anchor count = %d, want 3", got)
 	}
 	if !strings.Contains(out, "&lt;script&gt;alert(1)&lt;/script&gt;") {
 		t.Errorf("expected escaped name text in output")

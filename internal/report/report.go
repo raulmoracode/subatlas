@@ -23,7 +23,7 @@ type Page struct {
 }
 
 const pageHTML = `<!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -117,12 +117,30 @@ h1 {
 }
 .empty { margin: 0; color: var(--muted); font-style: italic; }
 .sources { margin: 0; }
+.credit {
+  max-width: 72rem;
+  margin: 1.5rem auto 0;
+  display: flex;
+  justify-content: center;
+}
+.credit-button {
+  display: inline-block;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+.credit-button:hover { border-color: var(--accent); text-decoration: underline; }
+.credit-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 </style>
 </head>
 <body>
 <header>
 <h1>{{.Domain}}</h1>
-<p class="count">{{len .Subdomains}} subdominios</p>
+<p class="count">{{len .Subdomains}}{{if eq (len .Subdomains) 1}} subdomain{{else}} subdomains{{end}}</p>
 </header>
 <main>
 <ul class="grid">
@@ -136,9 +154,9 @@ h1 {
 {{range .IPs}}<li>{{.}}</li>{{end}}
 </ul>
 {{else}}
-<p class="empty">Sin resolución DNS</p>
+<p class="empty">No DNS resolution</p>
 {{end}}
-<span class="label">Fuentes</span>
+<span class="label">Sources</span>
 {{if .Sources}}
 <span class="sources">{{range $i, $source := .Sources}}{{if $i}} · {{end}}{{$source}}{{end}}</span>
 {{else}}
@@ -149,6 +167,9 @@ h1 {
 {{end}}
 </ul>
 </main>
+<footer class="credit">
+<a class="credit-button" href="https://github.com/raulmoracode/subatlas" target="_blank" rel="noopener noreferrer">subatlas by raulmoracode</a>
+</footer>
 </body>
 </html>
 `
