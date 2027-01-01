@@ -6,8 +6,26 @@
 
 ## Requirements
 
-- Go 1.27.5 or newer to build from source.
+- Go 1.27.5 or newer.
 - No CGO required; builds are static with `CGO_ENABLED=0`.
+
+## Installation
+
+Install the latest version from the public Go module:
+
+```sh
+go install github.com/raulmoracode/subatlas@latest
+```
+
+Go installs the binary into `$(go env GOPATH)/bin` (or `$GOBIN` when set). Add that directory to your `PATH` if needed:
+
+```sh
+export PATH="$(go env GOPATH)/bin:$PATH"
+```
+
+On Windows the binary is `subatlas.exe` in the `bin` directory under `go env GOPATH` (or `GOBIN`); add that directory to `PATH`.
+
+Prebuilt release binaries are not published yet; use `go install` or build from source below.
 
 ## Build
 
